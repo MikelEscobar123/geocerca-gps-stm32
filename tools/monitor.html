@@ -253,7 +253,7 @@
     <div class="pasos">
       <div class="paso" id="p1"><div class="n"><i>1</i></div><div><b>Conectar</b><span>Placa por USB</span></div></div>
       <div class="paso" id="p2"><div class="n"><i>2</i></div><div><b>Buscar satélites</b><span id="p2txt">Espera la señal GPS</span></div></div>
-      <div class="paso" id="p3"><div class="n"><i>3</i></div><div><b>Marcar el punto</b><span>Pulsa PB3 o PB4</span></div></div>
+      <div class="paso" id="p3"><div class="n"><i>3</i></div><div><b>Marcar el punto</b><span>Pulsa PB3</span></div></div>
       <div class="paso" id="p4"><div class="n"><i>4</i></div><div><b>Moverte</b><span>Aléjate y mira las luces</span></div></div>
     </div>
 
@@ -376,7 +376,7 @@
             <div class="lbl" id="lblMitad" style="left:41.65%">15 m</div>
             <div class="lbl" id="lblLimite" style="left:83.3%;color:var(--red);font-weight:600">30 m límite</div>
           </div>
-          <p class="frase" id="frase">Primero marca el punto con el pulsador PB3 o PB4.</p>
+          <p class="frase" id="frase">Primero marca el punto con el pulsador PB3.</p>
         </section>
       </div>
     </div>
@@ -693,8 +693,8 @@ function pintar() {
     setEstado("", "📡", "Se ha perdido la señal GPS",
       `El punto sigue guardado. La luz roja se queda como estaba (${st.fuera ? "<b>encendida</b>" : "apagada"}) hasta recuperar la señal.`);
   } else if (!st.origen) {
-    setEstado("azul", "👆", "¡Listo! Pulsa PB3 o PB4",
-      "Colócate en el punto que quieres vigilar y pulsa el pulsador <b>PB3</b> o <b>PB4</b>.");
+    setEstado("azul", "👆", "¡Listo! Pulsa PB3",
+      "Colócate en el punto que quieres vigilar y pulsa el pulsador <b>PB3</b>.");
   } else if (st.fuera) {
     setEstado("rojo", "🚨", "¡Te has alejado demasiado!",
       `Estás a <b>${st.d.toFixed(1)} m</b> del punto. Vuelve a menos de ${R} m.`);
@@ -718,7 +718,7 @@ function pintar() {
   $("persona").textContent = !hay ? "🧍" : st.fuera ? "🏃" : st.d < 1 ? "🧍" : "🚶";
   $("lblMitad").textContent = Math.round(R / 2) + " m";
   $("lblLimite").textContent = R + " m límite";
-  $("frase").innerHTML = !st.origen ? "Primero marca el punto con el pulsador PB3 o PB4."
+  $("frase").innerHTML = !st.origen ? "Primero marca el punto con el pulsador PB3."
     : !st.gps ? "Sin señal: no se puede medir la distancia ahora mismo."
     : st.fuera ? `🔴 Has pasado el límite por <b>${(st.d - R).toFixed(1)} m</b>.`
     : st.d < 1 ? "Estás justo en el punto guardado."

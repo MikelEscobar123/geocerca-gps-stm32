@@ -27,8 +27,6 @@ Funciones en `USER CODE 0`:
 | `calcularDistancia` | Haversine |
 | `leerGGA` | Posición, satélites y HDOP → distancia y alarma |
 | `leerGSV` | Lista de satélites (solo para el monitor) |
-| `guardarOrigen` | Pulsador: guarda la posición como origen |
-| `actualizarLEDs` | PWM amarillo, rojo y verde (registros `CCR1` y `BSRR`) |
 | `checksumOK`, `separarCampos` | Comprueban la trama y la separan en campos |
 | `procesarTrama` | Si es GGA o GSV, pasa los campos a `leerGGA` / `leerGSV` |
 | `enviarTelemetria` | USART2: líneas `GPS=...` (4 por segundo) y `SAT ...` (1 por segundo) |
@@ -42,8 +40,10 @@ Callbacks de la UART en `USER CODE 4`:
 | `HAL_UART_ErrorCallback` | Reactiva la recepción si hay un error |
 
 El bucle principal procesa la trama nueva (`rxFlag`), comprueba los 3 s sin posición,
-atiende los pulsadores (`flagDownPB3`, `flagDownPB4`), actualiza los LEDs y envía la telemetría.
-Las interrupciones del SysTick (`ms++`) y de los pulsadores (antirrebote) están en `stm32f0xx_it.c`.
+atiende el pulsador (`flagDownPB3`: guarda la posición como origen), actualiza los LEDs
+(PWM amarillo, rojo y verde por registros `CCR2` y `BSRR`) y envía la telemetría.
+Lo del pulsador y los LEDs está escrito directamente en el bucle; el resto, en funciones.
+Las interrupciones del SysTick (`ms++`) y del pulsador (antirrebote) están en `stm32f0xx_it.c`.
 
 Diferencias con la versión anterior: sin `__WFI()` (el bucle no duerme), LEDs por registros,
 telemetría en dos `if` independientes y el código adaptado al estilo de los ejercicios de clase.
@@ -65,7 +65,6 @@ pila y el heap están a 4 KB (en `STM32F091xx_FLASH.ld` y en `geocerca.ioc`).
 | PA9 (D8) | 330 Ω → LED amarillo → GND |
 | PA10 (D2) | 330 Ω → LED verde → GND |
 | PB3 (D3) | pulsador → GND (pull-up interno) |
-| PB4 (D5) | pulsador → GND (pull-up interno) |
 
 ## Compilar y grabar
 

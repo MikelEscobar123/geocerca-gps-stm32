@@ -76,9 +76,6 @@ void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
 #define PB3_Pin GPIO_PIN_3
 #define PB3_GPIO_Port GPIOB
 #define PB3_EXTI_IRQn EXTI2_3_IRQn
-#define PB4_Pin GPIO_PIN_4
-#define PB4_GPIO_Port GPIOB
-#define PB4_EXTI_IRQn EXTI4_15_IRQn
 #define GPS_RX_Pin GPIO_PIN_7
 #define GPS_RX_GPIO_Port GPIOB
 

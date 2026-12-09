@@ -6,7 +6,7 @@
   ******************************************************************************
   * Que hace el programa:
   *   - Recibe las tramas NMEA del GPS Parallax 28146 por USART1 (4800, solo RX).
-  *   - Al pulsar PB3 o PB4 guarda la posicion actual como origen.
+  *   - Al pulsar PB3 guarda la posicion actual como origen.
   *   - Calcula la distancia al origen y enciende la alarma si pasa de 30 m.
   *   - Envia el estado al PC por USART2 (ST-LINK, 115200) para tools/monitor.html.
   *
@@ -16,9 +16,9 @@
   *   Rojo       PA8  alarma (d > 30 m)
   *   Amarillo   PA9  TIM1_CH2 PWM 1 kHz (PSC = 47, ARR = 999), brillo = distancia / 30 m
   *   Verde      PA10 (rapido = sin GPS, lento = listo, fijo = origen guardado)
-  *   Pulsadores PB3 y PB4 (a GND, pull-up interno): guardar origen
+  *   Pulsador   PB3 (a GND, pull-up interno): guardar origen
   *
-  * Parametros en main.h. Interrupciones del SysTick y pulsadores en stm32f0xx_it.c
+  * Parametros en main.h. Interrupciones del SysTick y del pulsador en stm32f0xx_it.c
   *
   * Copyright (c) 2026 STMicroelectronics.
   * All rights reserved.
@@ -65,9 +65,9 @@ UART_HandleTypeDef huart2;
 /* USER CODE BEGIN PV */
 volatile uint32_t ms = 0; //Milisegundos desde el arranque (SysTick)
 
-//Pulsadores (los activan las interrupciones de stm32f0xx_it.c)
-volatile uint8_t flagDownPB3 = 0, flagDownPB4 = 0;
-volatile uint32_t PB3_ultimo = 0, PB4_ultimo = 0;
+//Pulsador (lo activa la interrupcion de stm32f0xx_it.c)
+volatile uint8_t flagDownPB3 = 0;
+volatile uint32_t PB3_ultimo = 0;
 
 //Posicion y geocerca
 double latitud = 0, longitud = 0, hdop = 0;
@@ -183,53 +183,6 @@ void leerGSV(char *campo[], uint8_t n){
   }
 }
 
-//Pulsador PB3 o PB4: guarda la posicion actual como origen (solo con GPS)
-void guardarOrigen(void){
-  if(gpsValido == 0){
-    return;
-  }
-  latOrigen = latitud;
-  lonOrigen = longitud;
-  origenGuardado = 1;
-  distancia = 0;
-  fuera = 0;
-}
-
-//LEDs: amarillo PWM segun distancia, rojo alarma, verde estado
-void actualizarLEDs(void){
-  uint8_t verde = 0;
-
-  //Amarillo (PA9, TIM1_CH2): brillo proporcional a la distancia (30 m = 100 %)
-  if(gpsValido == 0 || origenGuardado == 0){
-    TIM1->CCR2 = 0;
-  }else if(distancia >= 30){
-    TIM1->CCR2 = TIM1->ARR + 1; //100 %
-  }else{
-    TIM1->CCR2 = (TIM1->ARR + 1) * distancia / 30;
-  }
-
-  //Rojo (PA8): alarma
-  if(fuera == 1){
-    GPIOA->BSRR = (1UL << 8);  //Encendido
-  }else{
-    GPIOA->BSRR = (1UL << 24); //Apagado
-  }
-
-  //Verde (PA10)
-  if(gpsValido == 0){
-    verde = (ms / 100) % 2; //Sin GPS: parpadeo rapido (100 ms encendido, 100 ms apagado)
-  }else if(origenGuardado == 0){
-    verde = (ms / 500) % 2; //Listo para guardar: parpadeo lento (500 ms / 500 ms)
-  }else{
-    verde = 1;              //Origen guardado: fijo
-  }
-  if(verde == 1){
-    GPIOA->BSRR = (1UL << 10); //Encendido
-  }else{
-    GPIOA->BSRR = (1UL << 26); //Apagado
-  }
-}
-
 //Checksum: XOR de los caracteres hasta el '*', comparado con el hexadecimal de detras
 //Ejemplo: GPGGA,120000.00,4316.25701,N,00256.38150,W,1,08,0.9,...*4B
 uint8_t checksumOK(char *texto){
@@ -340,7 +293,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  uint8_t verde = 0; //Estado del LED verde en esta vuelta del bucle
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -386,14 +339,49 @@ int main(void)
       gpsValido = 0;
     }
 
-    //Pulsador PB3 o PB4: guardar el origen
-    if(flagDownPB3 == 1 || flagDownPB4 == 1){
+    //Pulsador PB3: guarda la posicion actual como origen (solo con GPS)
+    if(flagDownPB3 == 1){
       flagDownPB3 = 0;
-      flagDownPB4 = 0;
-      guardarOrigen();
+      if(gpsValido == 1){
+        latOrigen = latitud;
+        lonOrigen = longitud;
+        origenGuardado = 1;
+        distancia = 0;
+        fuera = 0;
+      }
     }
 
-    actualizarLEDs();
+    //LEDs: amarillo PWM segun distancia, rojo alarma, verde estado
+    //Amarillo (PA9, TIM1_CH2): brillo proporcional a la distancia (30 m = 100 %)
+    if(gpsValido == 0 || origenGuardado == 0){
+      TIM1->CCR2 = 0;
+    }else if(distancia >= 30){
+      TIM1->CCR2 = TIM1->ARR + 1; //100 %
+    }else{
+      TIM1->CCR2 = (TIM1->ARR + 1) * distancia / 30;
+    }
+
+    //Rojo (PA8): alarma
+    if(fuera == 1){
+      GPIOA->BSRR = (1UL << 8);  //Encendido
+    }else{
+      GPIOA->BSRR = (1UL << 24); //Apagado
+    }
+
+    //Verde (PA10)
+    if(gpsValido == 0){
+      verde = (ms / 100) % 2; //Sin GPS: parpadeo rapido (100 ms encendido, 100 ms apagado)
+    }else if(origenGuardado == 0){
+      verde = (ms / 500) % 2; //Listo para guardar: parpadeo lento (500 ms / 500 ms)
+    }else{
+      verde = 1;              //Origen guardado: fijo
+    }
+    if(verde == 1){
+      GPIOA->BSRR = (1UL << 10); //Encendido
+    }else{
+      GPIOA->BSRR = (1UL << 26); //Apagado
+    }
+
     enviarTelemetria();
     /* USER CODE END WHILE */
 
@@ -623,8 +611,8 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : PB3_Pin PB4_Pin (pulsador -> GND, pull-up interno) */
-  GPIO_InitStruct.Pin = PB3_Pin|PB4_Pin;
+  /*Configure GPIO pin : PB3_Pin (pulsador -> GND, pull-up interno) */
+  GPIO_InitStruct.Pin = PB3_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
@@ -632,9 +620,6 @@ static void MX_GPIO_Init(void)
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI2_3_IRQn, 1, 0);
   HAL_NVIC_EnableIRQ(EXTI2_3_IRQn);
-
-  HAL_NVIC_SetPriority(EXTI4_15_IRQn, 1, 0);
-  HAL_NVIC_EnableIRQ(EXTI4_15_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

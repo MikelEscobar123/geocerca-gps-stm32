@@ -60,8 +60,8 @@ extern UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN EV */
 extern volatile uint32_t ms;
-extern volatile uint8_t flagDownPB3, flagDownPB4;
-extern volatile uint32_t PB3_ultimo, PB4_ultimo;
+extern volatile uint8_t flagDownPB3;
+extern volatile uint32_t PB3_ultimo;
 /* USER CODE END EV */
 
 /******************************************************************************/
@@ -164,28 +164,6 @@ void EXTI2_3_IRQHandler(void)
   /* USER CODE BEGIN EXTI2_3_IRQn 1 */
 
   /* USER CODE END EXTI2_3_IRQn 1 */
-}
-
-/**
-  * @brief This function handles EXTI line 4 to 15 interrupts (pulsador PB4).
-  */
-void EXTI4_15_IRQHandler(void)
-{
-  /* USER CODE BEGIN EXTI4_15_IRQn 0 */
-  //Pulsador PB4 (pulsado = 0, pull-up)
-  if(EXTI->PR & (1UL << 4)){
-    if(ms - PB4_ultimo > 10){ //Antirrebote: 10 ms
-      PB4_ultimo = ms;
-      if((GPIOB->IDR & (1UL << 4)) == 0){
-        flagDownPB4 = 1;
-      }
-    }
-  }
-  /* USER CODE END EXTI4_15_IRQn 0 */
-  HAL_GPIO_EXTI_IRQHandler(PB4_Pin);
-  /* USER CODE BEGIN EXTI4_15_IRQn 1 */
-
-  /* USER CODE END EXTI4_15_IRQn 1 */
 }
 
 /**
