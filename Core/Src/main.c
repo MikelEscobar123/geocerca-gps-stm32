@@ -2,7 +2,7 @@
 /**
   ******************************************************************************
   * @file           : main.c
-  * @brief          : Geocerca GPS (version final simplificada) - NUCLEO-F091RC, 48 MHz
+  * @brief          : Geocerca GPS (version final simplificada) - NUCLEO-F091RC, 8 MHz
   ******************************************************************************
   * Que hace el programa:
   *   - Recibe las tramas NMEA del GPS Parallax 28146 por USART1 (4800, solo RX).
@@ -14,7 +14,7 @@
   *   GPS        USART1 RX  PB7 (4800 8N1, NMEA)
   *   PC         USART2 TX  PA2 por el ST-LINK (115200)
   *   Rojo       PA8  alarma (d > 30 m)
-  *   Amarillo   PA9  TIM1_CH2 PWM 1 kHz (PSC = 47, ARR = 999), brillo = distancia / 30 m
+  *   Amarillo   PA9  TIM1_CH2 PWM 1 kHz (PSC = 7, ARR = 999), brillo = distancia / 30 m
   *   Verde      PA10 (rapido = sin GPS, lento = listo, fijo = origen guardado)
   *   Pulsador   PB3 (a 3V3, pull-down interno): guardar origen
   *
@@ -48,7 +48,15 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define GPS_TIMEOUT_MS   3000U  // Sin posicion valida este tiempo = sin GPS, U de Unsigned
+#define GPS_MIN_SATS     4U     // Satelites minimos para aceptar la posicion
+#define GPS_MAX_HDOP     5.0    // HDOP maximo para aceptar la posicion, medir distribución geométrica de los satélites
+#define TELEMETRIA_MS    250U   // Linea "GPS=..." 4 veces por segundo
+#define SATELITES_MS     1000U  // Linea "SAT ..." una vez por segundo
+#define RX_VIVO_MS       2000U  // Sin tramas del GPS este tiempo = modulo sin datos
+#define TAM_TRAMA        100    // Tamano de rxBuffer y trama (una trama NMEA mide como mucho 82 caracteres)
+#define MAX_CAMPOS       24     // Campos maximos de una trama
+#define MAX_SATS         16     // Satelites guardados de las tramas GSV
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -65,13 +73,13 @@ UART_HandleTypeDef huart2;
 /* USER CODE BEGIN PV */
 volatile uint32_t ms = 0; //Milisegundos desde el arranque (SysTick)
 
-//Pulsador (lo activa la interrupcion de stm32f0xx_it.c)
+//Pulsador PB3
 volatile uint8_t flagDownPB3 = 0;
 volatile uint32_t PB3_ultimo = 0;
 
 //Posicion y geocerca
 double latitud = 0, longitud = 0, hdop = 0;
-double latOrigen = 0, lonOrigen = 0, distancia = 0;
+double latOrigen = 0, lonOrigen = 0, distancia = 0; 
 uint8_t satelites = 0;
 uint8_t gpsValido = 0, origenGuardado = 0, fuera = 0;
 uint32_t ultimoFix = 0; //Instante (ms) de la ultima posicion valida
@@ -81,8 +89,8 @@ uint8_t satVista = 0, satNum = 0, satListos = 0;
 uint8_t satPrn[MAX_SATS] = {0}, satElev[MAX_SATS] = {0}, satSnr[MAX_SATS] = {0};
 uint16_t satAzim[MAX_SATS] = {0};
 
-//UART1: recepcion del GPS (como en clase)
-uint8_t rxByte = 0, rxPtr = 0;
+//UART1: recepción del GPS
+uint8_t rxByte = 0, rxPtr = 0; 
 uint8_t rxBuffer[TAM_TRAMA] = {0}; //Trama que se esta recibiendo
 char trama[TAM_TRAMA] = {0};       //Ultima trama completa (sin el '$')
 volatile uint8_t rxFlag = 0;       //1: ha llegado una trama nueva
@@ -128,11 +136,11 @@ double calcularDistancia(double lat1, double lon1, double lat2, double lon2){
 }
 
 //GGA: [2] lat [3] N/S [4] lon [5] E/W [6] calidad [7] satelites [8] HDOP
-void leerGGA(char *campo[], uint8_t n){
+void leerGGA(char *campo[], uint8_t n){ //GGA: posición, y como de fiable es
   if(n < 9){
     return;
   }
-  uint8_t calidad = atoi(campo[6]);
+  uint8_t calidad = atoi(campo[6]); //atoi -> ASCII to Integer, convertir texto a número entero
   uint8_t sats = atoi(campo[7]);
   double dilucion = atof(campo[8]);
 
@@ -163,7 +171,7 @@ void leerGGA(char *campo[], uint8_t n){
 //GSV: [1] total de tramas [2] numero de trama [3] satelites a la vista
 //     y por cada satelite: prn, elevacion, azimut, senal
 //La lista llega repartida en varias tramas; con la ultima esta completa
-void leerGSV(char *campo[], uint8_t n){
+void leerGSV(char *campo[], uint8_t n){ //GSV: lista de satélites a la vista
   if(n < 4){
     return;
   }
@@ -185,7 +193,7 @@ void leerGSV(char *campo[], uint8_t n){
 
 //Checksum: XOR de los caracteres hasta el '*', comparado con el hexadecimal de detras
 //Ejemplo: GPGGA,120000.00,4316.25701,N,00256.38150,W,1,08,0.9,...*4B
-uint8_t checksumOK(char *texto){
+uint8_t checksumOK(char *texto){ //Checksum: verificar si la trama ha llegado bien o se ha corrompido `por el camino
   char *asterisco = strchr(texto, '*');
   uint8_t suma = 0;
 
@@ -202,7 +210,7 @@ uint8_t checksumOK(char *texto){
 }
 
 //Cambia cada ',' por '\0' y guarda donde empieza cada campo. Devuelve cuantos hay
-uint8_t separarCampos(char *texto, char *campo[]){
+uint8_t separarCampos(char *texto, char *campo[]){ 
   uint8_t n = 0;
   char *asterisco = strchr(texto, '*');
 
@@ -331,7 +339,7 @@ int main(void)
     //Trama nueva del GPS
     if(rxFlag == 1){
       procesarTrama();
-      rxFlag = 0; //Despues de leerla, para que la interrupcion no la cambie mientras tanto
+      rxFlag = 0; 
     }
 
     //Sin posicion valida en GPS_TIMEOUT_MS = sin GPS
@@ -339,7 +347,7 @@ int main(void)
       gpsValido = 0;
     }
 
-    //Pulsador PB3: guarda la posicion actual como origen (solo con GPS)
+    //Al pulsar, guardamos la posición como origen
     if(flagDownPB3 == 1){
       flagDownPB3 = 0;
       if(gpsValido == 1){
@@ -351,8 +359,8 @@ int main(void)
       }
     }
 
-    //LEDs: amarillo PWM segun distancia, rojo alarma, verde estado
-    //Amarillo (PA9, TIM1_CH2): brillo proporcional a la distancia (30 m = 100 %)
+    //Led Amarillo -> PWM
+    //Al alcanzar los 30m, se alcanza el 100% de brillo
     if(gpsValido == 0 || origenGuardado == 0){
       TIM1->CCR2 = 0;
     }else if(distancia >= 30){
@@ -361,14 +369,14 @@ int main(void)
       TIM1->CCR2 = (TIM1->ARR + 1) * distancia / 30;
     }
 
-    //Rojo (PA8): alarma
+    //Nos avisa si salimos de la geocerca
     if(fuera == 1){
       GPIOA->BSRR = (1UL << 8);  //Encendido
     }else{
       GPIOA->BSRR = (1UL << 24); //Apagado
     }
 
-    //Verde (PA10)
+    //Led verde
     if(gpsValido == 0){
       verde = (ms / 100) % 2; //Sin GPS: parpadeo rapido (100 ms encendido, 100 ms apagado)
     }else if(origenGuardado == 0){
@@ -377,12 +385,12 @@ int main(void)
       verde = 1;              //Origen guardado: fijo
     }
     if(verde == 1){
-      GPIOA->BSRR = (1UL << 10); //Encendido
+      GPIOA->BSRR = (1UL << 10); 
     }else{
-      GPIOA->BSRR = (1UL << 26); //Apagado
+      GPIOA->BSRR = (1UL << 26); 
     }
 
-    enviarTelemetria();
+    enviarTelemetria(); //Enviamos la lista de satélites, y miramos nuestro estado en la geocerca
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -406,10 +414,7 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL12;
-  RCC_OscInitStruct.PLL.PREDIV = RCC_PREDIV_DIV2;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -419,11 +424,11 @@ void SystemClock_Config(void)
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
   {
     Error_Handler();
   }
@@ -439,7 +444,7 @@ void SystemClock_Config(void)
 /**
   * @brief TIM1 Initialization Function
   *        PWM del LED amarillo (PA9, TIM1_CH2)
-  *        48 MHz / (PSC + 1) / (ARR + 1) = 48 MHz / 48 / 1000 = 1 kHz
+  *        8 MHz / (PSC + 1) / (ARR + 1) = 8 MHz / 8 / 1000 = 1 kHz
   * @param None
   * @retval None
   */
@@ -459,7 +464,7 @@ static void MX_TIM1_Init(void)
 
   /* USER CODE END TIM1_Init 1 */
   htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 47;
+  htim1.Init.Prescaler = 7;
   htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim1.Init.Period = 999;
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;

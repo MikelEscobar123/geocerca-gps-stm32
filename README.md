@@ -9,7 +9,7 @@ Pulsas un botón y la placa guarda tu posición GPS como origen. A partir de ah�
 | LED | Pin | Comportamiento |
 |---|---|---|
 | Rojo | PA8 (D7) | Encendido si d > 30 m. Sin GPS conserva su estado |
-| Amarillo | PA9 (D8), TIM1_CH2 PWM 1 kHz (PSC 47, ARR 999) | Brillo = distancia / 30 m. Apagado sin GPS u origen |
+| Amarillo | PA9 (D8), TIM1_CH2 PWM 1 kHz (PSC 7, ARR 999) | Brillo = distancia / 30 m. Apagado sin GPS u origen |
 | Verde | PA10 (D2) | Rápido = sin GPS · lento = listo para guardar · fijo = origen guardado |
 
 Es la misma geocerca que el proyecto completo, sin el simulador:

@@ -61,15 +61,7 @@ void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
 /* Private defines -----------------------------------------------------------*/
 
 /* USER CODE BEGIN Private defines */
-#define GPS_TIMEOUT_MS   3000U  // Sin posicion valida este tiempo = sin GPS
-#define GPS_MIN_SATS     4U     // Satelites minimos para aceptar la posicion
-#define GPS_MAX_HDOP     5.0    // HDOP maximo para aceptar la posicion
-#define TELEMETRIA_MS    250U   // Linea "GPS=..." 4 veces por segundo
-#define SATELITES_MS     1000U  // Linea "SAT ..." una vez por segundo
-#define RX_VIVO_MS       2000U  // Sin tramas del GPS este tiempo = modulo sin datos
-#define TAM_TRAMA        100    // Tamano de rxBuffer y trama (una trama NMEA mide como mucho 82)
-#define MAX_CAMPOS       24     // Campos maximos de una trama
-#define MAX_SATS         16     // Satelites guardados de las tramas GSV
+
 
 /* USER CODE END Private defines */
 
