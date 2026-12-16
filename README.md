@@ -64,7 +64,7 @@ pila y el heap están a 4 KB (en `STM32F091xx_FLASH.ld` y en `geocerca.ioc`).
 | PA8 (D7) | 330 Ω → LED rojo → GND |
 | PA9 (D8) | 330 Ω → LED amarillo → GND |
 | PA10 (D2) | 330 Ω → LED verde → GND |
-| PB3 (D3) | pulsador → GND (pull-up interno) |
+| PB3 (D3) | pulsador → 3V3 (pull-down interno) |
 
 ## Compilar y grabar
 

@@ -16,7 +16,7 @@
   *   Rojo       PA8  alarma (d > 30 m)
   *   Amarillo   PA9  TIM1_CH2 PWM 1 kHz (PSC = 47, ARR = 999), brillo = distancia / 30 m
   *   Verde      PA10 (rapido = sin GPS, lento = listo, fijo = origen guardado)
-  *   Pulsador   PB3 (a GND, pull-up interno): guardar origen
+  *   Pulsador   PB3 (a 3V3, pull-down interno): guardar origen
   *
   * Parametros en main.h. Interrupciones del SysTick y del pulsador en stm32f0xx_it.c
   *
@@ -602,19 +602,19 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, LED_ROJO_Pin|LED_VERDE_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8|GPIO_PIN_10, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : LED_ROJO_Pin (PA8) LED_VERDE_Pin (PA10) */
-  GPIO_InitStruct.Pin = LED_ROJO_Pin|LED_VERDE_Pin;
+  /*Configure GPIO pins : PA8 (rojo) PA10 (verde) */
+  GPIO_InitStruct.Pin = GPIO_PIN_8|GPIO_PIN_10;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : PB3_Pin (pulsador -> GND, pull-up interno) */
-  GPIO_InitStruct.Pin = PB3_Pin;
+  /*Configure GPIO pin : PB3 (pulsador -> 3V3, pull-down interno) */
+  GPIO_InitStruct.Pin = GPIO_PIN_3;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
