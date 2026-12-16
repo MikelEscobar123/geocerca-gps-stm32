@@ -442,9 +442,8 @@ void SystemClock_Config(void)
 }
 
 /**
-  * @brief TIM1 Initialization Function
-  *        PWM del LED amarillo (PA9, TIM1_CH2)
-  *        8 MHz / (PSC + 1) / (ARR + 1) = 8 MHz / 8 / 1000 = 1 kHz
+  * @brief 
+  *        
   * @param None
   * @retval None
   */
