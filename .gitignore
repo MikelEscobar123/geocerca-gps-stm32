@@ -1,14 +1,9 @@
 ﻿# Compilación
 build/
 
-# Configuración local de Claude Code
-.claude/settings.local.json
-
 # Temporales
 *.tmp
 *.bak
 __pycache__/
 
-# Documentación de terceros (copyright ST / Parallax)
-docs/rm0091-*.pdf
-docs/28146_GPS_Receiver.pdf
+

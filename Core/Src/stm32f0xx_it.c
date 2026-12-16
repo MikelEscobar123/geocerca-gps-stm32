@@ -150,9 +150,8 @@ void SysTick_Handler(void)
 void EXTI2_3_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI2_3_IRQn 0 */
-  //Pulsador PB3 (pulsado = 1, pull-down)
   if(EXTI->PR & (1UL << 3)){
-    if(ms - PB3_ultimo > 10){ //Antirrebote: 10 ms
+    if(ms - PB3_ultimo > 10){ //Gestionamos los rebotes
       PB3_ultimo = ms;
       if((GPIOB->IDR & (1UL << 3)) != 0){
         flagDownPB3 = 1;

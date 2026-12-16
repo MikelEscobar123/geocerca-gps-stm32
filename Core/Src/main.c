@@ -631,7 +631,6 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-//Ha llegado un byte del GPS (como en clase):
 //  '$' empieza la trama, '\n' la termina (se copia a trama[] y se activa rxFlag), '\r' se ignora
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *UartHandle){
   if(rxByte == '$'){
@@ -648,11 +647,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *UartHandle){
     }
     rxPtr = 0;
   }
-  else if(rxByte != '\r'){
+  else if(rxByte != '\r'){ //guardamos en rxBuffer cada carácter de la trama, salvo \r que lo ignoramos (tramas terminan en \r\n)
     rxBuffer[rxPtr++] = rxByte;
   }
   //Nunca dejar que sobrepase el espacio reservado (hace falta sitio para el '\0')
-  if(rxPtr > TAM_TRAMA - 2){
+  if(rxPtr > TAM_TRAMA - 2){ //TAM_TRAMA -2, para que el valor máximo de rxPtr sea 98 (TAM_TRAMA = 100)
     rxPtr = TAM_TRAMA - 2;
   }
   HAL_UART_Receive_IT(&huart1, &rxByte, 1); //Siguiente byte
@@ -674,7 +673,6 @@ void Error_Handler(void)
   /* USER CODE BEGIN Error_Handler_Debug */
   /* Error de configuracion: rojo y verde fijos. */
   __disable_irq();
-  GPIOA->BSRR = (1UL << 8) | (1UL << 10); //Rojo (PA8) y verde (PA10) encendidos
   while (1)
   {
   }
