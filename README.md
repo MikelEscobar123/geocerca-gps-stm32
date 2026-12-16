@@ -2,8 +2,6 @@
 
 > *GPS geofence on an STM32 NUCLEO-F091RC. Press a button to store your position as the origin; the board parses NMEA frames, computes the distance with the Haversine formula and drives three LEDs (PWM brightness, alarm beyond 30 m, status). Live telemetry goes to a Web Serial monitor in the browser. Documentation in Spanish.*
 
-![Monitor web](docs/monitor.png)
-
 Pulsas un botón y la placa guarda tu posición GPS como origen. A partir de ahí:
 
 | LED | Pin | Comportamiento |

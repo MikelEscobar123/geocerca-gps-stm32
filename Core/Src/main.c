@@ -671,7 +671,6 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *UartHandle){
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* Error de configuracion: rojo y verde fijos. */
   __disable_irq();
   while (1)
   {
