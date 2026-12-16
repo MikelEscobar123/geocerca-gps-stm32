@@ -194,5 +194,4 @@ void USART2_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
-// Los callbacks de la UART (HAL_UART_RxCpltCallback y HAL_UART_ErrorCallback) estan en main.c
 /* USER CODE END 1 */

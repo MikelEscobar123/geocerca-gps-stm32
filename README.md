@@ -1,4 +1,4 @@
-# Geocerca GPS (versión final simplificada) – NUCLEO-F091RC
+# Geocerca GPS – NUCLEO-F091RC
 
 > *GPS geofence on an STM32 NUCLEO-F091RC. Press a button to store your position as the origin; the board parses NMEA frames, computes the distance with the Haversine formula and drives three LEDs (PWM brightness, alarm beyond 30 m, status). Live telemetry goes to a Web Serial monitor in the browser. Documentation in Spanish.*
 
@@ -10,7 +10,7 @@ Pulsas un botón y la placa guarda tu posición GPS como origen. A partir de ah�
 | Amarillo | PA9 (D8), TIM1_CH2 PWM 1 kHz (PSC 7, ARR 999) | Brillo = distancia / 30 m. Apagado sin GPS u origen |
 | Verde | PA10 (D2) | Rápido = sin GPS · lento = listo para guardar · fijo = origen guardado |
 
-Es la misma geocerca que el proyecto completo, sin el simulador:
+La placa usa dos puertos serie:
 
 - **USART1 (RX en PB7, 4800):** solo recibe las tramas del GPS Parallax.
 - **USART2 (ST-LINK, 115200):** solo envía la telemetría para `tools/monitor.html`. No recibe nada.
@@ -33,8 +33,7 @@ Callbacks de la UART en `USER CODE 4`:
 
 | Función | Qué hace |
 |---|---|
-| `HAL_UART_RxCpltCallback` | USART1, byte a byte: `$` empieza, `
-` termina → `trama[]` + `rxFlag` |
+| `HAL_UART_RxCpltCallback` | USART1, byte a byte: `$` empieza, `\n` termina → `trama[]` + `rxFlag` |
 | `HAL_UART_ErrorCallback` | Reactiva la recepción si hay un error |
 
 El bucle principal procesa la trama nueva (`rxFlag`), comprueba los 3 s sin posición,
@@ -43,10 +42,10 @@ atiende el pulsador (`flagDownPB3`: guarda la posición como origen), actualiza 
 Lo del pulsador y los LEDs está escrito directamente en el bucle; el resto, en funciones.
 Las interrupciones del SysTick (`ms++`) y del pulsador (antirrebote) están en `stm32f0xx_it.c`.
 
-Diferencias con la versión anterior: sin `__WFI()` (el bucle no duerme), LEDs por registros,
-telemetría en dos `if` independientes y el código adaptado al estilo de los ejercicios de clase.
+Los parámetros (satélites mínimos, HDOP, tiempos) están al principio de `Core/Src/main.c`, en
+`USER CODE PD`. El radio (30 m) está escrito directamente en `leerGGA`, `enviarTelemetria` y el bucle.
 
-Los parámetros (radio, satélites mínimos, HDOP, tiempos) están en `Core/Inc/main.h`.
+El reloj es de 8 MHz: HSE en modo bypass, con la señal que da el ST-LINK de la placa, sin PLL.
 
 `sprintf` imprime decimales con `%f` gracias a `-u _printf_float` en `CMakeLists.txt`. Por eso la
 pila y el heap están a 4 KB (en `STM32F091xx_FLASH.ld` y en `geocerca.ioc`).

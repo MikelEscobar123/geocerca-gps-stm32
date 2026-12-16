@@ -18,7 +18,7 @@
   *   Verde      PA10 (rapido = sin GPS, lento = listo, fijo = origen guardado)
   *   Pulsador   PB3 (a 3V3, pull-down interno): guardar origen
   *
-  * Parametros en main.h. Interrupciones del SysTick y del pulsador en stm32f0xx_it.c
+  * Parametros en main.c (USER CODE PD). Interrupciones del SysTick y del pulsador en stm32f0xx_it.c
   *
   * Copyright (c) 2026 STMicroelectronics.
   * All rights reserved.
@@ -193,7 +193,7 @@ void leerGSV(char *campo[], uint8_t n){ //GSV: lista de satélites a la vista
 
 //Checksum: XOR de los caracteres hasta el '*', comparado con el hexadecimal de detras
 //Ejemplo: GPGGA,120000.00,4316.25701,N,00256.38150,W,1,08,0.9,...*4B
-uint8_t checksumOK(char *texto){ //Checksum: verificar si la trama ha llegado bien o se ha corrompido `por el camino
+uint8_t checksumOK(char *texto){ //Checksum: verificar si la trama ha llegado bien o se ha corrompido por el camino
   char *asterisco = strchr(texto, '*');
   uint8_t suma = 0;
 
@@ -411,9 +411,8 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
@@ -424,7 +423,7 @@ void SystemClock_Config(void)
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
 

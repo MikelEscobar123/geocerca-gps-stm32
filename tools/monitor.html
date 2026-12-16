@@ -685,7 +685,7 @@ function pintar() {
   const sinModulo = !st.rx;
   if (sinModulo && !st.gps) {
     setEstado("rojo", "🔌", "No llegan datos del GPS",
-      "Revisa los cables del módulo: <b>SIO → CN10 pin 33</b>, <b>VCC → 5V</b> y <b>GND</b>.");
+      "Revisa los cables del módulo: <b>SIO → CN7 pin 21</b>, <b>VCC → 5V</b> y <b>GND</b>.");
   } else if (!st.gps && !st.origen) {
     setEstado("", "🛰️", "Buscando satélites…",
       `Hay <b>${st.sen}</b> de 4 satélites con señal. Pon la antena mirando al cielo, al aire libre o junto a una ventana.`);
@@ -782,7 +782,7 @@ function pintarSatelites() {
 
   // Paso 1: modulo
   if (st.rx) check("ck1", "ok", "Módulo GPS conectado", "Llegan datos del GPS a la placa");
-  else check("ck1", "bad", "No llegan datos del GPS", "Revisa: SIO → CN10 pin 33 (con 1 kΩ), VCC → 5V, GND → GND");
+  else check("ck1", "bad", "No llegan datos del GPS", "Revisa: SIO → CN7 pin 21 (con 1 kΩ), VCC → 5V, GND → GND");
 
   // Paso 2: satelites
   const n = Math.min(conSenal, 99);
